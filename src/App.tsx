@@ -6,7 +6,9 @@ import { buildWorkingJson, validateInvoices } from "./lib/gst";
 import { makeHsnSummary } from "./lib/hsn";
 
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(n || 0);
-const demo: Invoice[] = [];\nconst STORAGE_KEY = "auto-gstr1-workspace-v1";\nfunction loadSaved(): Invoice[] { try { const value = localStorage.getItem(STORAGE_KEY); return value ? JSON.parse(value) as Invoice[] : demo; } catch { return demo; } }
+const demo: Invoice[] = [];
+const STORAGE_KEY = "auto-gstr1-workspace-v1";
+function loadSaved(): Invoice[] { try { const value = localStorage.getItem(STORAGE_KEY); return value ? JSON.parse(value) as Invoice[] : demo; } catch { return demo; } }
 export default function App() {
   const [rows, setRows] = useState<Invoice[]>(loadSaved);
   const [tab, setTab] = useState("All invoices");
@@ -14,7 +16,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  useMemo(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch { setMessage("Browser storage is full. Export a backup JSON file."); } }, [rows]);\n  const totals = useMemo(() => rows.reduce((a, x) => ({ taxable: a.taxable + x.taxableValue, tax: a.tax + x.igst + x.cgst + x.sgst + x.cess }), { taxable: 0, tax: 0 }), [rows]);
+  useMemo(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch { setMessage("Browser storage is full. Export a backup JSON file."); } }, [rows]);
+  const totals = useMemo(() => rows.reduce((a, x) => ({ taxable: a.taxable + x.taxableValue, tax: a.tax + x.igst + x.cgst + x.sgst + x.cess }), { taxable: 0, tax: 0 }), [rows]);
   const issues = useMemo(() => validateInvoices(rows), [rows]);
   const hsnRows = useMemo(() => makeHsnSummary(rows), [rows]);
   const filtered = rows.filter(x => (tab === "All invoices" || x.section === tab) && [x.gstin,x.recipient,x.invoiceNo,x.hsn].join(" ").toLowerCase().includes(query.toLowerCase()));
@@ -28,7 +31,13 @@ export default function App() {
     } catch (e) { setMessage(e instanceof Error ? e.message : "Import failed."); }
     finally { setBusy(false); if (input.current) input.current.value = ""; }
   }
-  function downloadTemplate() {\n    const csv = "section,gstin,recipient,invoiceNo,date,invoiceValue,placeOfSupply,reverseCharge,rate,taxableValue,igst,cgst,sgst,cess,hsn,description,quantity,uqc\\nB2B,,,,,,,,18,,,,,,,0,OTH\\n";\n    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="auto-gstr1-import-template.csv"; a.click(); URL.revokeObjectURL(url);\n  }\n  function exportJson() {
+  function downloadTemplate() {
+    const csv = "section,gstin,recipient,invoiceNo,date,invoiceValue,placeOfSupply,reverseCharge,rate,taxableValue,igst,cgst,sgst,cess,hsn,description,quantity,uqc\
+B2B,,,,,,,,18,,,,,,,0,OTH\
+";
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="auto-gstr1-import-template.csv"; a.click(); URL.revokeObjectURL(url);
+  }
+  function exportJson() {
     const payload = buildWorkingJson(rows);
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "auto-gstr1-draft.json"; a.click(); URL.revokeObjectURL(url);
