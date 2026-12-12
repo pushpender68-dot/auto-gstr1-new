@@ -19,8 +19,15 @@ export function calculateTaxes(row: Invoice, intraState: boolean): Invoice {
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const validDate = (value: string) => {
-  const d = new Date(value);
-  return value.trim() !== "" && !Number.isNaN(d.getTime());
+  const v = value.trim();
+  if (!v) return false;
+  const iso = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(v);
+  const indian = /^(\\d{2})[-/](\\d{2})[-/](\\d{4})$/.exec(v);
+  const parts = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])] : indian ? [Number(indian[3]), Number(indian[2]), Number(indian[1])] : null;
+  if (!parts) return !Number.isNaN(new Date(v).getTime());
+  const [year, month, day] = parts;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
 };
 
 export function validateInvoices(rows: Invoice[]): ValidationIssue[] {
